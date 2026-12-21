@@ -415,8 +415,9 @@
            'ملغى': 'ملغى'
 
     };
-    const planMap = { basic: 'الأساسية', professional: 'الاحترافية', complete: 'الشاملة' };
-    const licStatusMap = { active: 'نشطة', suspended: 'موقوفة', cancelled: 'ملغاة' };
+    const planMap = { 'الأساسية': 'الأساسية', 'الاحترافية': 'الاحترافية', 'الشاملة': 'الشاملة' };
+    const licStatusMap = { 'نشطة': 'نشطة', 'موقوفة': 'موقوفة', 'ملغاة': 'ملغاة' };
+
 
     function setAuthStatus(msg) {
       document.getElementById('auth-status').textContent = 'الحالة: ' + msg;
