@@ -395,12 +395,17 @@
     let currentMembership = null;
 
     const srStatusMap = {
-      received: 'مستلم', in_review: 'قيد الدراسة', needs_info: 'يحتاج معلومات',
-      approved: 'مقبول', rejected: 'مرفوض', closed: 'مغلق'
+       'قيد الانتظار': 'قيد الانتظار',
+      'قيد المعالجة': 'قيد المعالجة',
+              'مكتمل': 'مكتمل'
+ 
     };
     const compStatusMap = {
-      new: 'جديدة', assigned: 'موجّهة', in_progress: 'قيد المعالجة',
-      resolved: 'تمت المعالجة', closed: 'مغلقة'
+        'مفتوحة': 'مفتوحة',
+  'قيد الانتظار': 'قيد الانتظار',
+  'قيد المعالجة': 'قيد المعالجة',
+  'تمت المعالجة': 'تمت المعالجة'
+
     };
     const projStatusMap = {
       planned: 'مخطط', in_progress: 'قيد الإنجاز', paused: 'متوقف',
