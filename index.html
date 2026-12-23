@@ -536,6 +536,8 @@
 
     async function loadServiceRequests() {
       const listEl = document.getElementById('list-requests');
+      const srStatusMap = { pending: 'قيد الانتظار', in_progress: 'قيد المعالجة', completed: 'مكتمل' };
+
       listEl.innerHTML = 'جاري تحميل طلبات الخدمات...';
       const { data, error } = await supabaseClient
         .from('service_requests').select('*')
