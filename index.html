@@ -705,8 +705,10 @@
           <div class="record-title">رمز الرخصة: ${escapeHtml(l.license_code)}</div>
           <div class="record-meta">
             الخطة: ${planMap[l.plan] || escapeHtml(l.plan)}<br/>
-            تاريخ البداية: ${escapeHtml(l.starts_on)}<br/>
-            تاريخ النهاية: ${escapeHtml(l.ends_on)}
+                تاريخ البداية: ${escapeHtml(l.starts_at || '—')}<br/>
+          تاريخ النهاية: ${escapeHtml(l.ends_at || '—')}
+
+
           </div>
           <span class="badge ${l.status === 'active' ? 'badge-ok' : 'badge-warn'}">${licStatusMap[l.status] || escapeHtml(l.status)}</span>
         </div>`).join('');
