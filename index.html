@@ -533,6 +533,8 @@
         document.getElementById(item.el).textContent = error ? '!' : count;
       }
     }
+let allServiceRequests = [];
+
 
     async function loadServiceRequests() {
       const listEl = document.getElementById('list-requests');
@@ -545,16 +547,47 @@
         .order('created_at', { ascending: false });
       if (error) { listEl.textContent = 'خطأ: ' + error.message; return; }
       if (!data.length) { listEl.textContent = 'لا توجد طلبات مسجلة حالياً.'; return; }
-      listEl.innerHTML = data.map(r => `
-        <div class="record-item">
-          <div class="record-title">${escapeHtml(r.applicant_name)} — ${escapeHtml(r.request_type)}</div>
-          <div class="record-meta">${r.reference_no ? 'مرجع: ' + escapeHtml(r.reference_no) + ' • ' : ''}${escapeHtml(r.details || '')}</div>
-          <span class="badge">${srStatusMap[r.status] || escapeHtml(r.status)}</span>
-          <div class="edit-row">
-            <select id="sr-st-${r.id}">${renderOptions(srStatusMap, r.status)}</select>
-            <button class="btn-save-sm" onclick="updateRequestStatus('${r.id}')">تحديث الحالة</button>
-          </div>
-        </div>`).join('');
+      allServiceRequests = data || [];
+  renderFilteredRequests();
+}
+
+function renderFilteredRequests() {
+  const listEl = document.getElementById('list-requests');
+  const srStatusMap = { pending: 'قيد الانتظار', in_progress: 'قيد المعالجة', completed: 'مكتمل' };
+  const prevSearch = document.getElementById('sr-search')?.value || '';
+  const prevStatus = document.getElementById('sr-status-filter')?.value || 'all';
+  const q = prevSearch.trim().toLowerCase();
+
+  const filtered = allServiceRequests.filter((r) => {
+    const okStatus = prevStatus === 'all' || r.status === prevStatus;
+    const text = `${r.applicant_name || ''} ${r.request_type || ''} ${r.reference_no || ''}`.toLowerCase();
+    return okStatus && (!q || text.includes(q));
+  });
+
+  const bar = `
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input id="sr-search" type="search" value="${escapeHtml(prevSearch)}" placeholder="بحث بالاسم أو المرجع..." oninput="renderFilteredRequests()" style="flex:1; margin-top:0;" />
+      <select id="sr-status-filter" onchange="renderFilteredRequests()" style="width:140px; margin-top:0;">
+        <option value="all" ${prevStatus === 'all' ? 'selected' : ''}>كل الحالات</option>
+        <option value="pending" ${prevStatus === 'pending' ? 'selected' : ''}>قيد الانتظار</option>
+        <option value="in_progress" ${prevStatus === 'in_progress' ? 'selected' : ''}>قيد المعالجة</option>
+        <option value="completed" ${prevStatus === 'completed' ? 'selected' : ''}>مكتمل</option>
+      </select>
+    </div>`;
+
+  listEl.innerHTML = bar + (filtered.length ? filtered.map((r) => `
+    <div class="record-item">
+      <div class="record-title">${escapeHtml(r.applicant_name)} — ${escapeHtml(r.request_type)}</div>
+      <div class="record-meta">${r.reference_no ? 'مرجع ' + escapeHtml(r.reference_no) + ' • ' : ''}${escapeHtml(r.details || '')}</div>
+      <span class="badge">${srStatusMap[r.status] || escapeHtml(r.status)}</span>
+      <div class="edit-row">
+        <select id="sr-st-${r.id}">${renderOptions(srStatusMap, r.status)}</select>
+        <button class="btn-save-sm" onclick="updateRequestStatus('${r.id}')">تحديث الحالة</button>
+      </div>
+    </div>
+  `).join('') : '<div>لا توجد نتائج مطابقة.</div>');
+}
+ 
     }
 
     async function updateRequestStatus(id) {
