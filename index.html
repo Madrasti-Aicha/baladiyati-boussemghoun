@@ -468,7 +468,7 @@
       if (!email || !password) {
         setAuthStatus('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
         return;
-      }
+      
       setAuthStatus('جاري تسجيل الدخول...');
       const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) {
