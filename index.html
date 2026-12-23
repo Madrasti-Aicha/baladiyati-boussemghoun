@@ -384,6 +384,11 @@
       <button class="nav-btn" data-tab="staff" onclick="switchTab('staff')">الموظفون</button>
     </nav>
   </div>
+<script>
+window.addEventListener('error', e => {
+  document.getElementById('auth-status').textContent = 'خطأ برمجي: ' + e.message + ' (سطر ' + e.lineno + ')';
+});
+</script>
 
   <script>
     const SUPABASE_URL = 'https://jryinuuvrqxrzgmefudk.supabase.co';
