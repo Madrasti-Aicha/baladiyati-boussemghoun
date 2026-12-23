@@ -632,6 +632,8 @@
     }
 
     async function loadProjects() {
+      const projStatusMap = { planned: 'مخطط', in_progress: 'قيد التنفيذ', completed: 'مكتمل' };
+
       const listEl = document.getElementById('list-projects');
       listEl.innerHTML = 'جاري تحميل المشاريع...';
       const { data, error } = await supabaseClient
