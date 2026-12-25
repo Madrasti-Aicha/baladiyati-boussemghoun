@@ -54,7 +54,7 @@ textarea{min-height:68px;resize:vertical}
   <input type="email" id="email" placeholder="البريد الإلكتروني" />
   <input type="password" id="password" placeholder="كلمة المرور" />
   <button class="btn-primary" onclick="signIn()">دخول إلى المنصة</button>
-  <div id="auth-status" class="status">الحالة: في انتظار تسجيل الدخول... (نسخة 3)</div>
+  <div id="auth-status" class="status">الحالة: في انتظار تسجيل الدخول... (نسخة 4)</div>
 </div>
 
 <div id="app-screen" class="hidden">
@@ -98,6 +98,11 @@ textarea{min-height:68px;resize:vertical}
       <textarea id="comp-details" placeholder="تفاصيل الشكوى (اختياري)"></textarea>
       <button class="btn-primary" onclick="addComplaint()">حفظ الشكوى</button>
     </div>
+    <select id="comp-view" onchange="loadComplaints()" style="margin:0 0 8px">
+      <option value="active">النشطة</option>
+      <option value="archived">الأرشيف</option>
+      <option value="all">الكل</option>
+    </select>
     <div id="list-complaints" class="status">جاري تحميل الشكاوى...</div>
   </section>
 
@@ -117,6 +122,11 @@ textarea{min-height:68px;resize:vertical}
       </select>
       <button class="btn-primary" onclick="addProject()">حفظ المشروع</button>
     </div>
+    <select id="proj-view" onchange="loadProjects()" style="margin:0 0 8px">
+      <option value="active">النشطة</option>
+      <option value="archived">الأرشيف</option>
+      <option value="all">الكل</option>
+    </select>
     <div id="list-projects" class="status">جاري تحميل المشاريع...</div>
   </section>
 
@@ -271,7 +281,7 @@ async function loadCounts() {
     let query = supabaseClient
       .from(table).select('*', { count: 'exact', head: true })
       .eq('municipality_id', munId());
-    if (table === 'service_requests') query = query.not('archived', 'is', true);
+    if (['service_requests', 'complaints', 'projects'].includes(table)) query = query.not('archived', 'is', true);
     const { count, error } = await query;
     $(el).textContent = error ? '!' : count;
   }
@@ -328,19 +338,18 @@ function renderFilteredRequests() {
   const view = $('sr-view').value;
   const rows = allServiceRequests.filter(r => {
     const text = `${r.applicant_name || ''} ${r.request_type || ''} ${r.reference_no || ''}`.toLowerCase();
-    const inView = view === 'all' || (view === 'archived') === (r.archived === true);
-    return inView && (status === 'all' || r.status === status) && text.includes(q);
+    return inView(r, view) && (status === 'all' || r.status === status) && text.includes(q);
   });
   $('sr-results').innerHTML = rows.map(r => `
     <div class="record-item">
       <div class="record-title">${escapeHtml(r.applicant_name)} — ${escapeHtml(r.request_type)}</div>
       <div class="record-meta">${r.reference_no ? 'مرجع ' + escapeHtml(r.reference_no) + ' • ' : ''}${escapeHtml(r.details)}</div>
       <span class="badge">${srStatusMap[r.status] || escapeHtml(r.status)}</span>
-      ${r.archived ? `<span class="badge badge-warn">مؤرشف${r.archived_at ? ' • ' + new Date(r.archived_at).toLocaleDateString('ar-DZ') : ''}</span>` : ''}
+      ${archiveBadge(r)}
       <div class="edit-row">
         <select id="sr-st-${r.id}">${renderOptions(srStatusMap, r.status)}</select>
         <button class="btn-save-sm" onclick="updateRequestStatus('${r.id}')">تحديث الحالة</button>
-        <button class="btn-save-sm" style="background:${r.archived ? '#0369a1' : '#92400e'}" onclick="setArchived('${r.id}', ${!r.archived})">${r.archived ? 'استرجاع' : 'أرشفة'}</button>
+        ${archiveButton('service_requests', r)}
       </div>
     </div>`).join('') || '<div>لا توجد نتائج مطابقة.</div>';
 }
@@ -351,17 +360,30 @@ async function updateRequestStatus(id) {
   if (ok) await loadServiceRequests();
 }
 
-async function setArchived(id, archived) {
-  if (archived && !confirm('هل تريد أرشفة هذا الطلب؟')) return;
+const inView = (row, view) => view === 'all' || (view === 'archived') === (row.archived === true);
+
+function archiveBadge(row) {
+  if (!row.archived) return '';
+  const date = row.archived_at ? ' • ' + new Date(row.archived_at).toLocaleDateString('ar-DZ') : '';
+  return `<span class="badge badge-warn">مؤرشف${date}</span>`;
+}
+
+function archiveButton(table, row) {
+  return `<button class="btn-save-sm" style="background:${row.archived ? '#0369a1' : '#92400e'}" onclick="setArchived('${table}', '${row.id}', ${!row.archived})">${row.archived ? 'استرجاع' : 'أرشفة'}</button>`;
+}
+
+async function setArchived(table, id, archived) {
+  if (archived && !confirm('هل تريد أرشفة هذا السجل؟')) return;
   setSyncStatus('جاري الحفظ...');
-  const { data, error } = await supabaseClient.from('service_requests')
+  const { data, error } = await supabaseClient.from(table)
     .update({ archived, archived_at: archived ? new Date().toISOString() : null })
     .eq('id', id).select('id');
   if (error) { setSyncStatus('خطأ: ' + error.message); return; }
   if (!data.length) { setSyncStatus('لم يتم التعديل: تحقق من صلاحيات RLS.'); return; }
-  await loadServiceRequests();
+  const reload = { service_requests: loadServiceRequests, complaints: loadComplaints, projects: loadProjects };
+  await reload[table]();
   await loadCounts();
-  setSyncStatus(archived ? 'تمت أرشفة الطلب.' : 'تم استرجاع الطلب.');
+  setSyncStatus(archived ? 'تمت الأرشفة.' : 'تم الاسترجاع.');
 }
 
 async function addServiceRequest() {
@@ -382,16 +404,18 @@ async function addServiceRequest() {
 async function loadComplaints() {
   const data = await fetchList('complaints', 'list-complaints', 'لا توجد شكاوى مسجلة حالياً.');
   if (!data) return;
-  $('list-complaints').innerHTML = data.map(c => `
+  $('list-complaints').innerHTML = data.filter(c => inView(c, $('comp-view').value)).map(c => `
     <div class="record-item">
       <div class="record-title">${escapeHtml(c.subject)}</div>
       <div class="record-meta">${c.location_text ? 'الموقع: ' + escapeHtml(c.location_text) + ' • ' : ''}${escapeHtml(c.details)}</div>
       <span class="badge">${compStatusMap[c.status] || escapeHtml(c.status)}</span>
+      ${archiveBadge(c)}
       <div class="edit-row">
         <select id="comp-st-${c.id}">${renderOptions(compStatusMap, c.status)}</select>
         <button class="btn-save-sm" onclick="updateComplaintStatus('${c.id}')">تحديث الحالة</button>
+        ${archiveButton('complaints', c)}
       </div>
-    </div>`).join('');
+    </div>`).join('') || '<div>لا توجد سجلات في هذا العرض.</div>';
 }
 
 async function updateComplaintStatus(id) {
@@ -417,7 +441,7 @@ async function addComplaint() {
 async function loadProjects() {
   const data = await fetchList('projects', 'list-projects', 'لا توجد مشاريع مسجلة حالياً.');
   if (!data) return;
-  $('list-projects').innerHTML = data.map(p => {
+  $('list-projects').innerHTML = data.filter(p => inView(p, $('proj-view').value)).map(p => {
     const pct = clampPct(p.progress_percent);
     return `
     <div class="record-item">
@@ -425,13 +449,15 @@ async function loadProjects() {
       <div class="record-meta">${p.contractor ? 'المقاول: ' + escapeHtml(p.contractor) + ' • ' : ''}الميزانية: ${formatDzd(p.budget_dzd)} • الإنجاز: ${pct}%</div>
       <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
       <span class="badge ${p.status === 'completed' ? 'badge-ok' : ''}">${projStatusMap[p.status] || escapeHtml(p.status)}</span>
+      ${archiveBadge(p)}
       <div class="edit-row">
         <input type="number" id="proj-pct-${p.id}" min="0" max="100" value="${pct}" />
         <select id="proj-st-${p.id}">${renderOptions(projStatusMap, p.status)}</select>
         <button class="btn-save-sm" onclick="updateProject('${p.id}')">حفظ التحديث</button>
+        ${archiveButton('projects', p)}
       </div>
     </div>`;
-  }).join('');
+  }).join('') || '<div>لا توجد سجلات في هذا العرض.</div>';
 }
 
 async function updateProject(id) {
