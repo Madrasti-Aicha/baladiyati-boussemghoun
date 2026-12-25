@@ -1,803 +1,473 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>بلديتي الرقمية - بلدية بوسمغون</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --primary: #0f766e;
-      --primary-dark: #115e59;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --danger: #dc2626;
-    }
-    * { box-sizing: border-box; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      margin: 0;
-      padding: 14px 14px 86px;
-      overflow-x: hidden;
-    }
-    .topbar {
-      background: var(--primary);
-      color: #fff;
-      border-radius: 14px;
-      padding: 14px 16px;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .topbar h1 { margin: 0; font-size: 16px; line-height: 1.4; }
-    .topbar .sub { font-size: 12px; opacity: 0.92; margin-top: 3px; }
-    .btn-logout {
-      width: auto;
-      margin: 0;
-      background: rgba(255,255,255,0.18);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.35);
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 13px;
-      font-weight: bold;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 3px rgba(15,23,42,0.05);
-    }
-    h2 { margin: 0 0 10px; font-size: 16px; }
-    input, textarea, select, button {
-      width: 100%;
-      padding: 10px 12px;
-      margin-top: 8px;
-      border-radius: 9px;
-      font-size: 14px;
-      font-family: inherit;
-    }
-    input, textarea, select {
-      border: 1px solid #cbd5e1;
-      background: #fff;
-      color: var(--text);
-    }
-    textarea { min-height: 68px; resize: vertical; }
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .btn-primary:active { background: var(--primary-dark); }
-    .btn-outline {
-      width: auto;
-      background: #f0fdfa;
-      color: var(--primary);
-      border: 1px solid #99f6e4;
-      padding: 7px 12px;
-      font-size: 13px;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 0;
-    }
-    .btn-save-sm {
-      width: auto;
-      margin: 0;
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 7px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .status {
-      margin-top: 8px;
-      font-size: 13px;
-      padding: 9px 10px;
-      border-radius: 8px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-    .stat {
-      background: #f0fdfa;
-      border: 1px solid #99f6e4;
-      border-radius: 12px;
-      padding: 14px 10px;
-      text-align: center;
-      cursor: pointer;
-    }
-    .stat .num {
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--primary);
-    }
-    .stat .label {
-      font-size: 13px;
-      color: var(--text);
-      margin-top: 4px;
-      font-weight: 600;
-    }
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .section-head h2 { margin: 0; }
-    .form-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .record-item {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-top: 8px;
-      background: #fff;
-    }
-    .record-title {
-      font-weight: 700;
-      font-size: 14px;
-      color: var(--text);
-    }
-    .record-meta {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 4px;
-      line-height: 1.5;
-    }
-    .edit-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
-    }
-    .edit-row select, .edit-row input {
-      width: auto;
-      flex: 1 1 120px;
-      margin-top: 0;
-      padding: 6px 8px;
-      font-size: 12px;
-    }
-    .progress-wrap {
-      width: 100%;
-      height: 8px;
-      background: #e2e8f0;
-      border-radius: 999px;
-      margin-top: 8px;
-      overflow: hidden;
-    }
-    .progress-bar {
-      height: 100%;
-      background: var(--primary);
-      border-radius: 999px;
-    }
-    .badge {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: #e0f2fe;
-      color: #0369a1;
-    }
-    .badge-ok {
-      background: #dcfce7;
-      color: #166534;
-    }
-    .badge-warn {
-      background: #fef3c7;
-      color: #92400e;
-    }
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #fff;
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      padding: 6px 4px;
-      z-index: 20;
-    }
-    .nav-btn {
-      background: none;
-      border: none;
-      margin: 0;
-      padding: 7px 2px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      border-radius: 8px;
-    }
-    .nav-btn.active {
-      background: #f0fdfa;
-      color: var(--primary);
-    }
-    .hidden { display: none; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>بلديتي الرقمية - بلدية بوسمغون</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--primary:#0f766e;--primary-dark:#115e59;--bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:14px 14px 86px;overflow-x:hidden}
+.topbar{background:var(--primary);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.topbar h1{margin:0;font-size:16px;line-height:1.4}
+.topbar .sub{font-size:12px;opacity:.92;margin-top:3px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:15px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+h2{margin:0 0 10px;font-size:16px}
+input,textarea,select,button{width:100%;padding:10px 12px;margin-top:8px;border-radius:9px;font-size:14px;font-family:inherit}
+input,textarea,select{border:1px solid #cbd5e1;background:#fff;color:var(--text)}
+textarea{min-height:68px;resize:vertical}
+.btn-logout{width:auto;margin:0;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:8px 14px;font-size:13px;font-weight:bold;cursor:pointer;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff;border:none;font-weight:bold;cursor:pointer}
+.btn-primary:active{background:var(--primary-dark)}
+.btn-outline{width:auto;background:#f0fdfa;color:var(--primary);border:1px solid #99f6e4;padding:7px 12px;font-size:13px;font-weight:bold;cursor:pointer;margin-top:0}
+.btn-save-sm{width:auto;margin:0;background:var(--primary);color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:bold;cursor:pointer}
+.status{margin-top:8px;font-size:13px;padding:9px 10px;border-radius:8px;background:#f8fafc;border:1px solid var(--border);color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer}
+.stat .num{font-size:24px;font-weight:800;color:var(--primary)}
+.stat .label{font-size:13px;margin-top:4px;font-weight:600}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.section-head h2{margin:0}
+.form-box{background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px}
+.record-item{border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:8px;background:#fff}
+.record-title{font-weight:700;font-size:14px;color:var(--text)}
+.record-meta{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+.edit-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)}
+.edit-row select,.edit-row input{width:auto;flex:1 1 120px;margin-top:0;padding:6px 8px;font-size:12px}
+.progress-wrap{width:100%;height:8px;background:#e2e8f0;border-radius:999px;margin-top:8px;overflow:hidden}
+.progress-bar{height:100%;background:var(--primary)}
+.badge{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#e0f2fe;color:#0369a1}
+.badge-ok{background:#dcfce7;color:#166534}
+.badge-warn{background:#fef3c7;color:#92400e}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px;z-index:20}
+.nav-btn{background:none;border:none;margin:0;padding:7px 2px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;border-radius:8px}
+.nav-btn.active{background:#f0fdfa;color:var(--primary)}
+.hidden{display:none}
+</style>
 </head>
 <body>
 
-  <div id="auth-screen" class="card">
-    <h2>بلديتي الرقمية | تسجيل الدخول</h2>
-    <div style="font-size:13px;color:var(--muted);">منصة تسيير شؤون البلدية — بلدية بوسمغون</div>
-    <input type="email" id="email" placeholder="البريد الإلكتروني" />
-    <input type="password" id="password" placeholder="كلمة المرور" />
-    <button class="btn-primary" onclick="signIn()">دخول إلى المنصة</button>
-    <div id="auth-status" class="status">الحالة: في انتظار تسجيل الدخول...</div>
-  </div>
+<div id="auth-screen" class="card">
+  <h2>بلديتي الرقمية | تسجيل الدخول</h2>
+  <div style="font-size:13px;color:var(--muted)">منصة تسيير شؤون البلدية — بلدية بوسمغون</div>
+  <input type="email" id="email" placeholder="البريد الإلكتروني" />
+  <input type="password" id="password" placeholder="كلمة المرور" />
+  <button class="btn-primary" onclick="signIn()">دخول إلى المنصة</button>
+  <div id="auth-status" class="status">الحالة: في انتظار تسجيل الدخول... (نسخة 2)</div>
+</div>
 
-  <div id="app-screen" class="hidden">
-    <div class="topbar">
-      <div>
-        <h1 id="mun-name">بلدية بوسمغون</h1>
-        <div class="sub" id="user-meta">جاري التحميل...</div>
-      </div>
-      <button class="btn-logout" onclick="signOut()">خروج</button>
+<div id="app-screen" class="hidden">
+  <div class="topbar">
+    <div>
+      <h1 id="mun-name">بلدية بوسمغون</h1>
+      <div class="sub" id="user-meta">جاري التحميل...</div>
     </div>
-
-    <div id="sync-bar" class="status" style="margin-bottom:12px;">الحالة: جاهز</div>
-
-    <!-- تبويب الرئيسية -->
-    <section id="tab-home" class="card">
-      <h2>لوحة المؤشرات العامة</h2>
-      <div class="grid">
-        <div class="stat" onclick="switchTab('requests')">
-          <div class="num" id="c-sr">-</div>
-          <div class="label">طلبات الخدمات</div>
-        </div>
-        <div class="stat" onclick="switchTab('complaints')">
-          <div class="num" id="c-comp">-</div>
-          <div class="label">الشكاوى</div>
-        </div>
-        <div class="stat" onclick="switchTab('projects')">
-          <div class="num" id="c-proj">-</div>
-          <div class="label">المشاريع</div>
-        </div>
-        <div class="stat" onclick="switchTab('licenses')">
-          <div class="num" id="c-lic">-</div>
-          <div class="label">الرخص</div>
-        </div>
-        <div class="stat" onclick="switchTab('staff')">
-          <div class="num" id="c-staff">-</div>
-          <div class="label">الموظفون</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- تبويب طلبات الخدمات -->
-    <section id="tab-requests" class="card hidden">
-      <div class="section-head">
-        <h2>طلبات الخدمات</h2>
-        <button class="btn-outline" onclick="toggleBox('form-request')">+ طلب جديد</button>
-      </div>
-      <div id="form-request" class="form-box hidden">
-        <input type="text" id="sr-applicant" placeholder="اسم مقدم الطلب" />
-        <input type="text" id="sr-type" placeholder="نوع الطلب (مثال: رخصة بناء، شهادة إقامة)" />
-        <input type="text" id="sr-ref" placeholder="رقم المرجع (اختياري)" />
-        <textarea id="sr-details" placeholder="تفاصيل الطلب (اختياري)"></textarea>
-        <button class="btn-primary" onclick="addServiceRequest()">حفظ الطلب</button>
-      </div>
-      <div id="list-requests" class="status">جاري تحميل الطلبات...</div>
-    </section>
-
-    <!-- تبويب الشكاوى -->
-    <section id="tab-complaints" class="card hidden">
-      <div class="section-head">
-        <h2>الشكاوى</h2>
-        <button class="btn-outline" onclick="toggleBox('form-complaint')">+ شكوى جديدة</button>
-      </div>
-      <div id="form-complaint" class="form-box hidden">
-        <input type="text" id="comp-subject" placeholder="موضوع الشكوى" />
-        <input type="text" id="comp-location" placeholder="الموقع / الحي" />
-        <textarea id="comp-details" placeholder="تفاصيل الشكوى (اختياري)"></textarea>
-        <button class="btn-primary" onclick="addComplaint()">حفظ الشكوى</button>
-      </div>
-      <div id="list-complaints" class="status">جاري تحميل الشكاوى...</div>
-    </section>
-
-    <!-- تبويب المشاريع -->
-    <section id="tab-projects" class="card hidden">
-      <div class="section-head">
-        <h2>المشاريع</h2>
-        <button class="btn-outline" onclick="toggleBox('form-project')">+ مشروع جديد</button>
-      </div>
-      <div id="form-project" class="form-box hidden">
-        <input type="text" id="proj-name" placeholder="اسم المشروع" />
-        <input type="text" id="proj-contractor" placeholder="المقاول (اختياري)" />
-        <input type="number" id="proj-budget" placeholder="الميزانية بالدينار الجزائري (اختياري)" />
-        <input type="number" id="proj-progress" min="0" max="100" value="0" placeholder="نسبة الإنجاز (%)" />
-        <select id="proj-status">
-          <option value="planned">مخطط</option>
-          <option value="in_progress">قيد الإنجاز</option>
-          <option value="paused">متوقف</option>
-          <option value="completed">مكتمل</option>
-          <option value="cancelled">ملغى</option>
-        </select>
-        <button class="btn-primary" onclick="addProject()">حفظ المشروع</button>
-      </div>
-      <div id="list-projects" class="status">جاري تحميل المشاريع...</div>
-    </section>
-
-    <!-- تبويب الرخص -->
-    <section id="tab-licenses" class="card hidden">
-      <div class="section-head">
-        <h2>الرخصة والاشتراك</h2>
-        <button class="btn-outline" onclick="switchTab('home')">رجوع</button>
-      </div>
-      <div id="list-licenses" class="status">جاري تحميل بيانات الرخصة...</div>
-    </section>
-
-    <!-- تبويب الموظفون -->
-    <section id="tab-staff" class="card hidden">
-      <div class="section-head">
-        <h2>الموظفون</h2>
-        <button class="btn-outline" onclick="toggleBox('form-staff')">+ موظف جديد</button>
-      </div>
-      <div id="form-staff" class="form-box hidden">
-        <input type="text" id="staff-name" placeholder="الاسم الكامل للموظف" />
-        <input type="text" id="staff-title" placeholder="المسمى الوظيفي (اختياري)" />
-        <input type="text" id="staff-dept" placeholder="المصلحة / القسم (اختياري)" />
-        <button class="btn-primary" onclick="addStaff()">حفظ الموظف</button>
-      </div>
-      <div id="list-staff" class="status">جاري تحميل سجل الموظفين...</div>
-    </section>
-
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">الرئيسية</button>
-      <button class="nav-btn" data-tab="requests" onclick="switchTab('requests')">الطلبات</button>
-      <button class="nav-btn" data-tab="complaints" onclick="switchTab('complaints')">الشكاوى</button>
-      <button class="nav-btn" data-tab="projects" onclick="switchTab('projects')">المشاريع</button>
-      <button class="nav-btn" data-tab="staff" onclick="switchTab('staff')">الموظفون</button>
-    </nav>
+    <button class="btn-logout" onclick="signOut()">خروج</button>
   </div>
+  <div id="sync-bar" class="status" style="margin-bottom:12px">الحالة: جاهز</div>
+
+  <section id="tab-home" class="card">
+    <h2>لوحة المؤشرات العامة</h2>
+    <div class="grid">
+      <div class="stat" onclick="switchTab('requests')"><div class="num" id="c-sr">-</div><div class="label">طلبات الخدمات</div></div>
+      <div class="stat" onclick="switchTab('complaints')"><div class="num" id="c-comp">-</div><div class="label">الشكاوى</div></div>
+      <div class="stat" onclick="switchTab('projects')"><div class="num" id="c-proj">-</div><div class="label">المشاريع</div></div>
+      <div class="stat" onclick="switchTab('licenses')"><div class="num" id="c-lic">-</div><div class="label">الرخص</div></div>
+      <div class="stat" onclick="switchTab('staff')"><div class="num" id="c-staff">-</div><div class="label">الموظفون</div></div>
+    </div>
+  </section>
+
+  <section id="tab-requests" class="card hidden">
+    <div class="section-head"><h2>طلبات الخدمات</h2><button class="btn-outline" onclick="toggleBox('form-request')">+ طلب جديد</button></div>
+    <div id="form-request" class="form-box hidden">
+      <input type="text" id="sr-applicant" placeholder="اسم مقدم الطلب" />
+      <input type="text" id="sr-type" placeholder="نوع الطلب (مثال: رخصة بناء، شهادة إقامة)" />
+      <input type="text" id="sr-ref" placeholder="رقم المرجع (اختياري)" />
+      <textarea id="sr-details" placeholder="تفاصيل الطلب (اختياري)"></textarea>
+      <button class="btn-primary" onclick="addServiceRequest()">حفظ الطلب</button>
+    </div>
+    <div id="list-requests" class="status">جاري تحميل الطلبات...</div>
+  </section>
+
+  <section id="tab-complaints" class="card hidden">
+    <div class="section-head"><h2>الشكاوى</h2><button class="btn-outline" onclick="toggleBox('form-complaint')">+ شكوى جديدة</button></div>
+    <div id="form-complaint" class="form-box hidden">
+      <input type="text" id="comp-subject" placeholder="موضوع الشكوى" />
+      <input type="text" id="comp-location" placeholder="الموقع / الحي" />
+      <textarea id="comp-details" placeholder="تفاصيل الشكوى (اختياري)"></textarea>
+      <button class="btn-primary" onclick="addComplaint()">حفظ الشكوى</button>
+    </div>
+    <div id="list-complaints" class="status">جاري تحميل الشكاوى...</div>
+  </section>
+
+  <section id="tab-projects" class="card hidden">
+    <div class="section-head"><h2>المشاريع</h2><button class="btn-outline" onclick="toggleBox('form-project')">+ مشروع جديد</button></div>
+    <div id="form-project" class="form-box hidden">
+      <input type="text" id="proj-name" placeholder="اسم المشروع" />
+      <input type="text" id="proj-contractor" placeholder="المقاول (اختياري)" />
+      <input type="number" id="proj-budget" placeholder="الميزانية بالدينار الجزائري (اختياري)" />
+      <input type="number" id="proj-progress" min="0" max="100" value="0" placeholder="نسبة الإنجاز (%)" />
+      <select id="proj-status">
+        <option value="planned">مخطط</option>
+        <option value="in_progress">قيد الإنجاز</option>
+        <option value="paused">متوقف</option>
+        <option value="completed">مكتمل</option>
+        <option value="cancelled">ملغى</option>
+      </select>
+      <button class="btn-primary" onclick="addProject()">حفظ المشروع</button>
+    </div>
+    <div id="list-projects" class="status">جاري تحميل المشاريع...</div>
+  </section>
+
+  <section id="tab-licenses" class="card hidden">
+    <div class="section-head"><h2>الرخصة والاشتراك</h2><button class="btn-outline" onclick="switchTab('home')">رجوع</button></div>
+    <div id="list-licenses" class="status">جاري تحميل بيانات الرخصة...</div>
+  </section>
+
+  <section id="tab-staff" class="card hidden">
+    <div class="section-head"><h2>الموظفون</h2><button class="btn-outline" onclick="toggleBox('form-staff')">+ موظف جديد</button></div>
+    <div id="form-staff" class="form-box hidden">
+      <input type="text" id="staff-name" placeholder="الاسم الكامل للموظف" />
+      <input type="text" id="staff-title" placeholder="المسمى الوظيفي (اختياري)" />
+      <input type="text" id="staff-dept" placeholder="المصلحة / القسم (اختياري)" />
+      <button class="btn-primary" onclick="addStaff()">حفظ الموظف</button>
+    </div>
+    <div id="list-staff" class="status">جاري تحميل سجل الموظفين...</div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">الرئيسية</button>
+    <button class="nav-btn" data-tab="requests" onclick="switchTab('requests')">الطلبات</button>
+    <button class="nav-btn" data-tab="complaints" onclick="switchTab('complaints')">الشكاوى</button>
+    <button class="nav-btn" data-tab="projects" onclick="switchTab('projects')">المشاريع</button>
+    <button class="nav-btn" data-tab="staff" onclick="switchTab('staff')">الموظفون</button>
+  </nav>
+</div>
+
 <script>
 window.addEventListener('error', e => {
   document.getElementById('auth-status').textContent = 'خطأ برمجي: ' + e.message + ' (سطر ' + e.lineno + ')';
 });
 </script>
 
-  <script>
-    const SUPABASE_URL = 'https://jryinuuvrqxrzgmefudk.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_Phy_X4DUv480a5qHfeblvw_aiskmN6C';
+<script>
+const SUPABASE_URL = 'https://jryinuuvrqxrzgmefudk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Phy_X4DUv480a5qHfeblvw_aiskmN6C';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    let currentUser = null;
-    let currentMembership = null;
-
-    const srStatusMap = {
-       'قيد الانتظار': 'قيد الانتظار',
-      'قيد المعالجة': 'قيد المعالجة',
-              'مكتمل': 'مكتمل'
- 
-    };
-    const compStatusMap = {
-        'مفتوحة': 'مفتوحة',
-  'قيد الانتظار': 'قيد الانتظار',
-  'قيد المعالجة': 'قيد المعالجة',
-  'تمت المعالجة': 'تمت المعالجة'
-
-    };
-    const projStatusMap = {
-        'مخطط': 'مخطط',
-   'قيد الإنجاز': 'قيد الإنجاز',
-        'متوقف': 'متوقف',
-         'مكتمل': 'مكتمل',
-           'ملغى': 'ملغى'
-
-    };
-    const planMap = { 'الأساسية': 'الأساسية', 'الاحترافية': 'الاحترافية', 'الشاملة': 'الشاملة' };
-    const licStatusMap = { 'نشطة': 'نشطة', 'موقوفة': 'موقوفة', 'ملغاة': 'ملغاة', approved: 'معتمدة' };
-
-
-
-    function setAuthStatus(msg) {
-      document.getElementById('auth-status').textContent = 'الحالة: ' + msg;
-    }
-    function setSyncStatus(msg) {
-      document.getElementById('sync-bar').textContent = 'الحالة: ' + msg;
-    }
-    function toggleBox(id) {
-      document.getElementById(id).classList.toggle('hidden');
-    }
-    function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = text == null ? '' : String(text);
-      return div.innerHTML;
-    }
-    function formatDzd(val) {
-      if (val == null || val === '') return 'غير محددة';
-      return Number(val).toLocaleString('ar-DZ') + ' دج';
-    }
-    function renderOptions(mapObj, selectedVal) {
-      return Object.entries(mapObj).map(([k, label]) =>
-        `<option value="${k}" ${k === selectedVal ? 'selected' : ''}>${label}</option>`
-      ).join('');
-    }
-
-    function switchTab(tabName) {
-      const tabs = ['home', 'requests', 'complaints', 'projects', 'licenses', 'staff'];
-      tabs.forEach(t => {
-        const el = document.getElementById('tab-' + t);
-        if (el) el.classList.toggle('hidden', t !== tabName);
-      });
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabName);
-      });
-
-      if (!currentMembership) return;
-      if (tabName === 'requests') loadServiceRequests();
-      if (tabName === 'complaints') loadComplaints();
-      if (tabName === 'projects') loadProjects();
-      if (tabName === 'licenses') loadLicenses();
-      if (tabName === 'staff') loadStaff();
-    }
-
-    async function signIn() {
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-      if (!email || !password) {
-        setAuthStatus('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
-        return;
-      }
-      setAuthStatus('جاري تسجيل الدخول...');
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) {
-        setAuthStatus('خطأ في تسجيل الدخول: ' + error.message);
-        return;
-      }
-      await initApp(data.user);
-    }
-
-    async function signOut() {
-      await supabaseClient.auth.signOut();
-      currentUser = null;
-      currentMembership = null;
-      document.getElementById('app-screen').classList.add('hidden');
-      document.getElementById('auth-screen').classList.remove('hidden');
-      setAuthStatus('تم تسجيل الخروج.');
-    }
-
-    async function initApp(user) {
-      currentUser = user;
-      document.getElementById('auth-screen').classList.add('hidden');
-      document.getElementById('app-screen').classList.remove('hidden');
-      document.getElementById('user-meta').textContent = user.email + ' • جاري التحقق...';
-      setSyncStatus('جاري جلب بيانات البلدية...');
-
-      const { data: mem, error: memErr } = await supabaseClient
-        .from('memberships')
-        .select('role, municipality_id, municipalities(legal_name, wilaya)')
-        .eq('user_id', user.id)
-        .eq('active', true)
-        .limit(1)
-        .single();
-
-      if (memErr || !mem) {
-        setSyncStatus('تعذر جلب العضوية: ' + (memErr ? memErr.message : 'لا توجد عضوية نشطة'));
-        return;
-      }
-
-      currentMembership = mem;
-      const munName = mem.municipalities ? mem.municipalities.legal_name : 'بلدية بوسمغون';
-      const wilaya = mem.municipalities && mem.municipalities.wilaya ? ' (' + mem.municipalities.wilaya + ')' : '';
-      document.getElementById('mun-name').textContent = munName + wilaya;
-      document.getElementById('user-meta').textContent = user.email + ' • ' + mem.role;
-
-      await loadCounts(mem.municipality_id);
-      setSyncStatus('متصل بـ Supabase — بيانات ' + munName + ' محدّثة');
-    }
-
-    async function loadCounts(munId) {
-      const items = [
-        { table: 'service_requests', el: 'c-sr' },
-        { table: 'complaints', el: 'c-comp' },
-        { table: 'projects', el: 'c-proj' },
-        { table: 'licenses', el: 'c-lic' },
-        { table: 'staff_records', el: 'c-staff' }
-      ];
-      for (const item of items) {
-        const { count, error } = await supabaseClient
-          .from(item.table)
-          .select('*', { count: 'exact', head: true })
-          .eq('municipality_id', munId);
-        document.getElementById(item.el).textContent = error ? '!' : count;
-      }
-    }
+let currentUser = null;
+let currentMembership = null;
 let allServiceRequests = [];
 
+const srStatusMap = { pending: 'قيد الانتظار', in_progress: 'قيد المعالجة', completed: 'مكتمل' };
+const compStatusMap = { 'مفتوحة': 'مفتوحة', 'قيد الانتظار': 'قيد الانتظار', 'قيد المعالجة': 'قيد المعالجة', 'تمت المعالجة': 'تمت المعالجة' };
+const projStatusMap = { planned: 'مخطط', in_progress: 'قيد الإنجاز', paused: 'متوقف', completed: 'مكتمل', cancelled: 'ملغى' };
+const licStatusMap = { active: 'نشطة', approved: 'معتمدة' };
 
-    async function loadServiceRequests() {
-      const listEl = document.getElementById('list-requests');
-      const srStatusMap = { pending: 'قيد الانتظار', in_progress: 'قيد المعالجة', completed: 'مكتمل' };
+const $ = id => document.getElementById(id);
+const val = id => $(id).value.trim();
+const munId = () => currentMembership.municipality_id;
+const setAuthStatus = msg => { $('auth-status').textContent = 'الحالة: ' + msg; };
+const setSyncStatus = msg => { $('sync-bar').textContent = 'الحالة: ' + msg; };
+const toggleBox = id => { $(id).classList.toggle('hidden'); };
+const clearFields = ids => ids.forEach(id => { $(id).value = ''; });
+const clampPct = v => Math.max(0, Math.min(100, Number(v || 0)));
 
-      listEl.innerHTML = 'جاري تحميل طلبات الخدمات...';
-      const { data, error } = await supabaseClient
-        .from('service_requests').select('*')
-        .eq('municipality_id', currentMembership.municipality_id)
-        .order('created_at', { ascending: false });
-      if (error) { listEl.textContent = 'خطأ: ' + error.message; return; }
-      if (!data.length) { listEl.textContent = 'لا توجد طلبات مسجلة حالياً.'; return; }
-      allServiceRequests = data || [];
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text == null ? '' : String(text);
+  return div.innerHTML.replace(/"/g, '&quot;');
+}
+function formatDzd(v) {
+  if (v == null || v === '') return 'غير محددة';
+  return Number(v).toLocaleString('ar-DZ') + ' دج';
+}
+function renderOptions(map, selected) {
+  return Object.entries(map).map(([k, label]) =>
+    `<option value="${k}" ${k === selected ? 'selected' : ''}>${label}</option>`
+  ).join('');
+}
+
+function switchTab(tabName) {
+  ['home', 'requests', 'complaints', 'projects', 'licenses', 'staff'].forEach(t => {
+    $('tab-' + t).classList.toggle('hidden', t !== tabName);
+  });
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+  if (!currentMembership) return;
+  if (tabName === 'requests') loadServiceRequests();
+  if (tabName === 'complaints') loadComplaints();
+  if (tabName === 'projects') loadProjects();
+  if (tabName === 'licenses') loadLicenses();
+  if (tabName === 'staff') loadStaff();
+}
+
+async function signIn() {
+  const email = val('email').toLowerCase();
+  const password = $('password').value;
+  if (!email || !password) {
+    setAuthStatus('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
+    return;
+  }
+  setAuthStatus('جاري تسجيل الدخول...');
+  try {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) {
+      setAuthStatus('خطأ في تسجيل الدخول: ' + error.message);
+      return;
+    }
+    await initApp(data.user);
+  } catch (err) {
+    setAuthStatus('خطأ غير متوقع: ' + err.message);
+  }
+}
+
+async function signOut() {
+  await supabaseClient.auth.signOut();
+  currentUser = null;
+  currentMembership = null;
+  $('app-screen').classList.add('hidden');
+  $('auth-screen').classList.remove('hidden');
+  setAuthStatus('تم تسجيل الخروج.');
+}
+
+async function initApp(user) {
+  currentUser = user;
+  $('auth-screen').classList.add('hidden');
+  $('app-screen').classList.remove('hidden');
+  $('user-meta').textContent = user.email + ' • جاري التحقق...';
+  setSyncStatus('جاري جلب بيانات البلدية...');
+
+  const { data: mem, error } = await supabaseClient
+    .from('memberships')
+    .select('role, municipality_id, municipalities(legal_name, wilaya)')
+    .eq('user_id', user.id)
+    .eq('active', true)
+    .limit(1)
+    .single();
+
+  if (error || !mem) {
+    setSyncStatus('تعذر جلب العضوية: ' + (error ? error.message : 'لا توجد عضوية نشطة'));
+    return;
+  }
+
+  currentMembership = mem;
+  const mun = mem.municipalities || {};
+  const munName = mun.legal_name || 'بلدية بوسمغون';
+  $('mun-name').textContent = munName + (mun.wilaya ? ' (' + mun.wilaya + ')' : '');
+  $('user-meta').textContent = user.email + ' • ' + mem.role;
+  await loadCounts();
+  setSyncStatus('متصل بـ Supabase — بيانات ' + munName + ' محدّثة');
+}
+
+async function loadCounts() {
+  const items = [
+    ['service_requests', 'c-sr'], ['complaints', 'c-comp'], ['projects', 'c-proj'],
+    ['licenses', 'c-lic'], ['staff_records', 'c-staff']
+  ];
+  for (const [table, el] of items) {
+    const { count, error } = await supabaseClient
+      .from(table).select('*', { count: 'exact', head: true })
+      .eq('municipality_id', munId());
+    $(el).textContent = error ? '!' : count;
+  }
+}
+
+async function fetchList(table, listId, emptyText) {
+  const listEl = $(listId);
+  listEl.textContent = 'جاري التحميل...';
+  let query = supabaseClient.from(table).select('*').eq('municipality_id', munId());
+  if (table !== 'licenses') query = query.order('created_at', { ascending: false });
+  const { data, error } = await query;
+  if (error) { listEl.textContent = 'خطأ: ' + error.message; return null; }
+  if (!data.length) { listEl.textContent = emptyText; return null; }
+  return data;
+}
+
+async function saveRow(query, doneText) {
+  setSyncStatus('جاري الحفظ...');
+  const { error } = await query;
+  if (error) { setSyncStatus('خطأ في الحفظ: ' + error.message); return false; }
+  setSyncStatus(doneText);
+  return true;
+}
+
+async function loadServiceRequests() {
+  const data = await fetchList('service_requests', 'list-requests', 'لا توجد طلبات مسجلة حالياً.');
+  if (!data) return;
+  allServiceRequests = data;
+  $('list-requests').innerHTML = `
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <input id="sr-search" type="search" placeholder="بحث بالاسم أو المرجع..." oninput="renderFilteredRequests()" style="flex:1;margin-top:0" />
+      <select id="sr-status-filter" onchange="renderFilteredRequests()" style="width:140px;margin-top:0">
+        <option value="all">كل الحالات</option>${renderOptions(srStatusMap)}
+      </select>
+    </div>
+    <div id="sr-results"></div>`;
   renderFilteredRequests();
 }
 
 function renderFilteredRequests() {
-  const listEl = document.getElementById('list-requests');
-  const srStatusMap = { pending: 'قيد الانتظار', in_progress: 'قيد المعالجة', completed: 'مكتمل' };
-  const prevSearch = document.getElementById('sr-search')?.value || '';
-  const prevStatus = document.getElementById('sr-status-filter')?.value || 'all';
-  const q = prevSearch.trim().toLowerCase();
-
-  const filtered = allServiceRequests.filter((r) => {
-    const okStatus = prevStatus === 'all' || r.status === prevStatus;
+  const status = $('sr-status-filter').value;
+  const q = val('sr-search').toLowerCase();
+  const rows = allServiceRequests.filter(r => {
     const text = `${r.applicant_name || ''} ${r.request_type || ''} ${r.reference_no || ''}`.toLowerCase();
-    return okStatus && (!q || text.includes(q));
+    return (status === 'all' || r.status === status) && text.includes(q);
   });
-
-  const bar = `
-    <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <input id="sr-search" type="search" value="${escapeHtml(prevSearch)}" placeholder="بحث بالاسم أو المرجع..." oninput="renderFilteredRequests()" style="flex:1; margin-top:0;" />
-      <select id="sr-status-filter" onchange="renderFilteredRequests()" style="width:140px; margin-top:0;">
-        <option value="all" ${prevStatus === 'all' ? 'selected' : ''}>كل الحالات</option>
-        <option value="pending" ${prevStatus === 'pending' ? 'selected' : ''}>قيد الانتظار</option>
-        <option value="in_progress" ${prevStatus === 'in_progress' ? 'selected' : ''}>قيد المعالجة</option>
-        <option value="completed" ${prevStatus === 'completed' ? 'selected' : ''}>مكتمل</option>
-      </select>
-    </div>`;
-
-  listEl.innerHTML = bar + (filtered.length ? filtered.map((r) => `
+  $('sr-results').innerHTML = rows.map(r => `
     <div class="record-item">
       <div class="record-title">${escapeHtml(r.applicant_name)} — ${escapeHtml(r.request_type)}</div>
-      <div class="record-meta">${r.reference_no ? 'مرجع ' + escapeHtml(r.reference_no) + ' • ' : ''}${escapeHtml(r.details || '')}</div>
+      <div class="record-meta">${r.reference_no ? 'مرجع ' + escapeHtml(r.reference_no) + ' • ' : ''}${escapeHtml(r.details)}</div>
       <span class="badge">${srStatusMap[r.status] || escapeHtml(r.status)}</span>
       <div class="edit-row">
         <select id="sr-st-${r.id}">${renderOptions(srStatusMap, r.status)}</select>
         <button class="btn-save-sm" onclick="updateRequestStatus('${r.id}')">تحديث الحالة</button>
       </div>
-    </div>
-  `).join('') : '<div>لا توجد نتائج مطابقة.</div>');
-
+    </div>`).join('') || '<div>لا توجد نتائج مطابقة.</div>';
 }
- 
-    
 
-    async function updateRequestStatus(id) {
-      const status = document.getElementById('sr-st-' + id).value;
-      setSyncStatus('جاري تحديث حالة الطلب...');
-      const { error } = await supabaseClient.from('service_requests').update({ status }).eq('id', id);
-      if (error) { setSyncStatus('خطأ في التحديث: ' + error.message); return; }
-      setSyncStatus('تم تحديث حالة الطلب بنجاح.');
-      await loadServiceRequests();
-    }
+async function updateRequestStatus(id) {
+  const status = $('sr-st-' + id).value;
+  const ok = await saveRow(supabaseClient.from('service_requests').update({ status }).eq('id', id), 'تم تحديث حالة الطلب.');
+  if (ok) await loadServiceRequests();
+}
 
-    async function addServiceRequest() {
-      const applicant_name = document.getElementById('sr-applicant').value.trim();
-      const request_type = document.getElementById('sr-type').value.trim();
-      const reference_no = document.getElementById('sr-ref').value.trim() || null;
-      const details = document.getElementById('sr-details').value.trim() || null;
-      if (!applicant_name || !request_type) { setSyncStatus('يرجى إدخال اسم مقدم الطلب ونوع الطلب.'); return; }
-      setSyncStatus('جاري حفظ طلب الخدمة...');
-      const { error } = await supabaseClient.from('service_requests').insert({
-        municipality_id: currentMembership.municipality_id,
-        applicant_name, request_type, reference_no, details, created_by: currentUser.id
-      });
-      if (error) { setSyncStatus('خطأ في الحفظ: ' + error.message); return; }
-      ['sr-applicant','sr-type','sr-ref','sr-details'].forEach(id => document.getElementById(id).value = '');
-      toggleBox('form-request');
-      setSyncStatus('تم حفظ طلب الخدمة بنجاح.');
-      await loadServiceRequests();
-      await loadCounts(currentMembership.municipality_id);
-    }
+async function addServiceRequest() {
+  const applicant_name = val('sr-applicant');
+  const request_type = val('sr-type');
+  if (!applicant_name || !request_type) { setSyncStatus('يرجى إدخال اسم مقدم الطلب ونوع الطلب.'); return; }
+  const ok = await saveRow(supabaseClient.from('service_requests').insert({
+    municipality_id: munId(), applicant_name, request_type,
+    reference_no: val('sr-ref') || null, details: val('sr-details') || null, created_by: currentUser.id
+  }), 'تم حفظ طلب الخدمة بنجاح.');
+  if (!ok) return;
+  clearFields(['sr-applicant', 'sr-type', 'sr-ref', 'sr-details']);
+  toggleBox('form-request');
+  await loadServiceRequests();
+  await loadCounts();
+}
 
-    async function loadComplaints() {
-      const listEl = document.getElementById('list-complaints');
-      listEl.innerHTML = 'جاري تحميل الشكاوى...';
-      const { data, error } = await supabaseClient
-        .from('complaints').select('*')
-        .eq('municipality_id', currentMembership.municipality_id)
-        .order('created_at', { ascending: false });
-      if (error) { listEl.textContent = 'خطأ: ' + error.message; return; }
-      if (!data.length) { listEl.textContent = 'لا توجد شكاوى مسجلة حالياً.'; return; }
-      listEl.innerHTML = data.map(c => `
-        <div class="record-item">
-          <div class="record-title">${escapeHtml(c.subject)}</div>
-          <div class="record-meta">${c.location_text ? 'الموقع: ' + escapeHtml(c.location_text) + ' • ' : ''}${escapeHtml(c.details || '')}</div>
-          <span class="badge">${compStatusMap[c.status] || escapeHtml(c.status)}</span>
-          <div class="edit-row">
-            <select id="comp-st-${c.id}">${renderOptions(compStatusMap, c.status)}</select>
-            <button class="btn-save-sm" onclick="updateComplaintStatus('${c.id}')">تحديث الحالة</button>
-          </div>
-        </div>`).join('');
-    }
+async function loadComplaints() {
+  const data = await fetchList('complaints', 'list-complaints', 'لا توجد شكاوى مسجلة حالياً.');
+  if (!data) return;
+  $('list-complaints').innerHTML = data.map(c => `
+    <div class="record-item">
+      <div class="record-title">${escapeHtml(c.subject)}</div>
+      <div class="record-meta">${c.location_text ? 'الموقع: ' + escapeHtml(c.location_text) + ' • ' : ''}${escapeHtml(c.details)}</div>
+      <span class="badge">${compStatusMap[c.status] || escapeHtml(c.status)}</span>
+      <div class="edit-row">
+        <select id="comp-st-${c.id}">${renderOptions(compStatusMap, c.status)}</select>
+        <button class="btn-save-sm" onclick="updateComplaintStatus('${c.id}')">تحديث الحالة</button>
+      </div>
+    </div>`).join('');
+}
 
-    async function updateComplaintStatus(id) {
-      const status = document.getElementById('comp-st-' + id).value;
-      setSyncStatus('جاري تحديث حالة الشكوى...');
-      const { error } = await supabaseClient.from('complaints').update({ status }).eq('id', id);
-      if (error) { setSyncStatus('خطأ في التحديث: ' + error.message); return; }
-      setSyncStatus('تم تحديث حالة الشكوى بنجاح.');
-      await loadComplaints();
-    }
+async function updateComplaintStatus(id) {
+  const status = $('comp-st-' + id).value;
+  const ok = await saveRow(supabaseClient.from('complaints').update({ status }).eq('id', id), 'تم تحديث حالة الشكوى.');
+  if (ok) await loadComplaints();
+}
 
-    async function addComplaint() {
-      const subject = document.getElementById('comp-subject').value.trim();
-      const location_text = document.getElementById('comp-location').value.trim();
-      const details = document.getElementById('comp-details').value.trim() || null;
-      if (!subject) { setSyncStatus('يرجى إدخال موضوع الشكوى.'); return; }
-      setSyncStatus('جاري حفظ الشكوى...');
-      const { error } = await supabaseClient.from('complaints').insert({
-        municipality_id: currentMembership.municipality_id,
-        subject, location_text, details, created_by: currentUser.id
-      });
-      if (error) { setSyncStatus('خطأ في الحفظ: ' + error.message); return; }
-      ['comp-subject','comp-location','comp-details'].forEach(id => document.getElementById(id).value = '');
-      toggleBox('form-complaint');
-      setSyncStatus('تم حفظ الشكوى بنجاح.');
-      await loadComplaints();
-      await loadCounts(currentMembership.municipality_id);
-    }
+async function addComplaint() {
+  const subject = val('comp-subject');
+  if (!subject) { setSyncStatus('يرجى إدخال موضوع الشكوى.'); return; }
+  const ok = await saveRow(supabaseClient.from('complaints').insert({
+    municipality_id: munId(), subject, location_text: val('comp-location'),
+    details: val('comp-details') || null, created_by: currentUser.id
+  }), 'تم حفظ الشكوى بنجاح.');
+  if (!ok) return;
+  clearFields(['comp-subject', 'comp-location', 'comp-details']);
+  toggleBox('form-complaint');
+  await loadComplaints();
+  await loadCounts();
+}
 
-    async function loadProjects() {
-      const projStatusMap = { planned: 'مخطط', in_progress: 'قيد التنفيذ', completed: 'مكتمل' };
+async function loadProjects() {
+  const data = await fetchList('projects', 'list-projects', 'لا توجد مشاريع مسجلة حالياً.');
+  if (!data) return;
+  $('list-projects').innerHTML = data.map(p => {
+    const pct = clampPct(p.progress_percent);
+    return `
+    <div class="record-item">
+      <div class="record-title">${escapeHtml(p.project_name)}</div>
+      <div class="record-meta">${p.contractor ? 'المقاول: ' + escapeHtml(p.contractor) + ' • ' : ''}الميزانية: ${formatDzd(p.budget_dzd)} • الإنجاز: ${pct}%</div>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+      <span class="badge ${p.status === 'completed' ? 'badge-ok' : ''}">${projStatusMap[p.status] || escapeHtml(p.status)}</span>
+      <div class="edit-row">
+        <input type="number" id="proj-pct-${p.id}" min="0" max="100" value="${pct}" />
+        <select id="proj-st-${p.id}">${renderOptions(projStatusMap, p.status)}</select>
+        <button class="btn-save-sm" onclick="updateProject('${p.id}')">حفظ التحديث</button>
+      </div>
+    </div>`;
+  }).join('');
+}
 
-      const listEl = document.getElementById('list-projects');
-      listEl.innerHTML = 'جاري تحميل المشاريع...';
-      const { data, error } = await supabaseClient
-        .from('projects').select('*')
-        .eq('municipality_id', currentMembership.municipality_id)
-        .order('created_at', { ascending: false });
-      if (error) { listEl.textContent = 'خطأ: ' + error.message; return; }
-      if (!data.length) { listEl.textContent = 'لا توجد مشاريع مسجلة حالياً.'; return; }
-      listEl.innerHTML = data.map(p => {
-        const pct = Math.max(0, Math.min(100, Number(p.progress_percent || 0)));
-        return `
-        <div class="record-item">
-          <div class="record-title">${escapeHtml(p.project_name)}</div>
-          <div class="record-meta">
-            ${p.contractor ? 'المقاول: ' + escapeHtml(p.contractor) + ' • ' : ''}
-            الميزانية: ${formatDzd(p.budget_dzd)} • الإنجاز: ${pct}%
-          </div>
-          <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
-          <span class="badge ${p.status === 'completed' ? 'badge-ok' : ''}">${projStatusMap[p.status] || escapeHtml(p.status)}</span>
-          <div class="edit-row">
-            <input type="number" id="proj-pct-${p.id}" min="0" max="100" value="${pct}" placeholder="%" />
-            <select id="proj-st-${p.id}">${renderOptions(projStatusMap, p.status)}</select>
-            <button class="btn-save-sm" onclick="updateProject('${p.id}')">حفظ التحديث</button>
-          </div>
-        </div>`;
-      }).join('');
-    }
+async function updateProject(id) {
+  const progress_percent = clampPct($('proj-pct-' + id).value);
+  const status = $('proj-st-' + id).value;
+  const ok = await saveRow(supabaseClient.from('projects').update({ progress_percent, status }).eq('id', id), 'تم تحديث المشروع.');
+  if (ok) await loadProjects();
+}
 
-    async function updateProject(id) {
-      const progress_percent = Math.max(0, Math.min(100, Number(document.getElementById('proj-pct-' + id).value || 0)));
-      const status = document.getElementById('proj-st-' + id).value;
-      setSyncStatus('جاري تحديث المشروع...');
-      const { error } = await supabaseClient.from('projects').update({ progress_percent, status }).eq('id', id);
-      if (error) { setSyncStatus('خطأ في التحديث: ' + error.message); return; }
-      setSyncStatus('تم تحديث المشروع بنجاح.');
-      await loadProjects();
-    }
+async function addProject() {
+  const project_name = val('proj-name');
+  if (!project_name) { setSyncStatus('يرجى إدخال اسم المشروع.'); return; }
+  const budget = val('proj-budget');
+  const ok = await saveRow(supabaseClient.from('projects').insert({
+    municipality_id: munId(), project_name, contractor: val('proj-contractor') || null,
+    budget_dzd: budget ? Number(budget) : null,
+    progress_percent: clampPct(val('proj-progress')), status: $('proj-status').value
+  }), 'تم حفظ المشروع بنجاح.');
+  if (!ok) return;
+  clearFields(['proj-name', 'proj-contractor', 'proj-budget']);
+  $('proj-progress').value = '0';
+  toggleBox('form-project');
+  await loadProjects();
+  await loadCounts();
+}
 
-    async function addProject() {
-      const project_name = document.getElementById('proj-name').value.trim();
-      const contractor = document.getElementById('proj-contractor').value.trim() || null;
-      const budgetRaw = document.getElementById('proj-budget').value;
-      const budget_dzd = budgetRaw ? Number(budgetRaw) : null;
-      const progress_percent = Math.max(0, Math.min(100, Number(document.getElementById('proj-progress').value || 0)));
-      const status = document.getElementById('proj-status').value;
-      if (!project_name) { setSyncStatus('يرجى إدخال اسم المشروع.'); return; }
-      setSyncStatus('جاري حفظ المشروع...');
-      const { error } = await supabaseClient.from('projects').insert({
-        municipality_id: currentMembership.municipality_id,
-        project_name, contractor, budget_dzd, progress_percent, status
-      });
-      if (error) { setSyncStatus('خطأ في الحفظ: ' + error.message); return; }
-      ['proj-name','proj-contractor','proj-budget'].forEach(id => document.getElementById(id).value = '');
-      document.getElementById('proj-progress').value = '0';
-      toggleBox('form-project');
-      setSyncStatus('تم حفظ المشروع بنجاح.');
-      await loadProjects();
-      await loadCounts(currentMembership.municipality_id);
-    }
+async function loadLicenses() {
+  const data = await fetchList('licenses', 'list-licenses', 'لا توجد رخصة مسجلة لهذه البلدية.');
+  if (!data) return;
+  $('list-licenses').innerHTML = data.map(l => `
+    <div class="record-item">
+      <div class="record-title">رمز الرخصة: ${escapeHtml(l.license_code)}</div>
+      <div class="record-meta">الخطة: ${escapeHtml(l.plan)}<br/>تاريخ البداية: ${escapeHtml(l.starts_at || '—')}<br/>تاريخ النهاية: ${escapeHtml(l.ends_at || '—')}</div>
+      <span class="badge ${l.status === 'active' ? 'badge-ok' : 'badge-warn'}">${licStatusMap[l.status] || escapeHtml(l.status)}</span>
+    </div>`).join('');
+}
 
-    async function loadLicenses() {
-      const listEl = document.getElementById('list-licenses');
-      listEl.innerHTML = 'جاري تحميل بيانات الرخصة...';
-      const { data, error } = await supabaseClient
-        .from('licenses').select('*')
-        .eq('municipality_id', currentMembership.municipality_id);
-      if (error) { listEl.textContent = 'خطأ: ' + error.message; return; }
-      if (!data.length) { listEl.textContent = 'لا توجد رخصة مسجلة لهذه البلدية.'; return; }
-      listEl.innerHTML = data.map(l => `
-        <div class="record-item">
-          <div class="record-title">رمز الرخصة: ${escapeHtml(l.license_code)}</div>
-          <div class="record-meta">
-            الخطة: ${planMap[l.plan] || escapeHtml(l.plan)}<br/>
-                تاريخ البداية: ${escapeHtml(l.starts_at || '—')}<br/>
-          تاريخ النهاية: ${escapeHtml(l.ends_at || '—')}
+async function loadStaff() {
+  const data = await fetchList('staff_records', 'list-staff', 'لا يوجد موظفون مسجلون حالياً.');
+  if (!data) return;
+  $('list-staff').innerHTML = data.map(s => `
+    <div class="record-item">
+      <div class="record-title">${escapeHtml(s.employee_name)}</div>
+      <div class="record-meta">${escapeHtml(s.job_title || 'بدون مسمى وظيفي')} • ${escapeHtml(s.department || 'بدون مصلحة')}</div>
+      <span class="badge ${s.active ? 'badge-ok' : 'badge-warn'}">${s.active ? 'نشط' : 'غير نشط'}</span>
+    </div>`).join('');
+}
 
+async function addStaff() {
+  const employee_name = val('staff-name');
+  if (!employee_name) { setSyncStatus('يرجى إدخال الاسم الكامل للموظف.'); return; }
+  const ok = await saveRow(supabaseClient.from('staff_records').insert({
+    municipality_id: munId(), employee_name,
+    job_title: val('staff-title') || null, department: val('staff-dept') || null, active: true
+  }), 'تم حفظ الموظف بنجاح.');
+  if (!ok) return;
+  clearFields(['staff-name', 'staff-title', 'staff-dept']);
+  toggleBox('form-staff');
+  await loadStaff();
+  await loadCounts();
+}
 
-          </div>
-          <span class="badge ${l.status === 'active' ? 'badge-ok' : 'badge-warn'}">${licStatusMap[l.status] || escapeHtml(l.status)}</span>
-        </div>`).join('');
-    }
-
-    async function loadStaff() {
-      const listEl = document.getElementById('list-staff');
-      listEl.innerHTML = 'جاري تحميل سجل الموظفين...';
-      const { data, error } = await supabaseClient
-        .from('staff_records').select('*')
-        .eq('municipality_id', currentMembership.municipality_id)
-        .order('created_at', { ascending: false });
-      if (error) { listEl.textContent = 'خطأ: ' + error.message; return; }
-      if (!data.length) { listEl.textContent = 'لا يوجد موظفون مسجلون حالياً.'; return; }
-      listEl.innerHTML = data.map(s => `
-        <div class="record-item">
-          <div class="record-title">${escapeHtml(s.employee_name)}</div>
-          <div class="record-meta">${escapeHtml(s.job_title || 'بدون مسمى وظيفي')} • ${escapeHtml(s.department || 'بدون مصلحة')}</div>
-          <span class="badge ${s.active ? 'badge-ok' : 'badge-warn'}">${s.active ? 'نشط' : 'غير نشط'}</span>
-        </div>`).join('');
-    }
-
-    async function addStaff() {
-      const employee_name = document.getElementById('staff-name').value.trim();
-      const job_title = document.getElementById('staff-title').value.trim() || null;
-      const department = document.getElementById('staff-dept').value.trim() || null;
-      if (!employee_name) { setSyncStatus('يرجى إدخال الاسم الكامل للموظف.'); return; }
-      setSyncStatus('جاري حفظ الموظف...');
-      const { error } = await supabaseClient.from('staff_records').insert({
-        municipality_id: currentMembership.municipality_id,
-        employee_name, job_title, department, active: true
-      });
-      if (error) { setSyncStatus('خطأ في الحفظ: ' + error.message); return; }
-      ['staff-name','staff-title','staff-dept'].forEach(id => document.getElementById(id).value = '');
-      toggleBox('form-staff');
-      setSyncStatus('تم حفظ الموظف بنجاح.');
-      await loadStaff();
-      await loadCounts(currentMembership.municipality_id);
-    }
-
-    (async () => {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session && session.user) {
-        await initApp(session.user);
-      }
-    })();
-  </script>
+(async () => {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session && session.user) await initApp(session.user);
+})();
+</script>
 </body>
 </html>
