@@ -54,7 +54,7 @@ textarea{min-height:68px;resize:vertical}
   <input type="email" id="email" placeholder="البريد الإلكتروني" />
   <input type="password" id="password" placeholder="كلمة المرور" />
   <button class="btn-primary" onclick="signIn()">دخول إلى المنصة</button>
-  <div id="auth-status" class="status">الحالة: في انتظار تسجيل الدخول... (نسخة 2)</div>
+  <div id="auth-status" class="status">الحالة: في انتظار تسجيل الدخول... (نسخة 3)</div>
 </div>
 
 <div id="app-screen" class="hidden">
@@ -268,9 +268,11 @@ async function loadCounts() {
     ['licenses', 'c-lic'], ['staff_records', 'c-staff']
   ];
   for (const [table, el] of items) {
-    const { count, error } = await supabaseClient
+    let query = supabaseClient
       .from(table).select('*', { count: 'exact', head: true })
       .eq('municipality_id', munId());
+    if (table === 'service_requests') query = query.not('archived', 'is', true);
+    const { count, error } = await query;
     $(el).textContent = error ? '!' : count;
   }
 }
@@ -298,7 +300,15 @@ async function loadServiceRequests() {
   const data = await fetchList('service_requests', 'list-requests', 'لا توجد طلبات مسجلة حالياً.');
   if (!data) return;
   allServiceRequests = data;
+  const view = $('sr-view')?.value || 'active';
+  const prevStatus = $('sr-status-filter')?.value || 'all';
+  const prevSearch = $('sr-search')?.value || '';
   $('list-requests').innerHTML = `
+    <select id="sr-view" onchange="renderFilteredRequests()" style="margin:0 0 8px">
+      <option value="active">النشطة</option>
+      <option value="archived">الأرشيف</option>
+      <option value="all">الكل</option>
+    </select>
     <div style="display:flex;gap:8px;margin-bottom:10px">
       <input id="sr-search" type="search" placeholder="بحث بالاسم أو المرجع..." oninput="renderFilteredRequests()" style="flex:1;margin-top:0" />
       <select id="sr-status-filter" onchange="renderFilteredRequests()" style="width:140px;margin-top:0">
@@ -306,24 +316,31 @@ async function loadServiceRequests() {
       </select>
     </div>
     <div id="sr-results"></div>`;
+  $('sr-view').value = view;
+  $('sr-status-filter').value = prevStatus;
+  $('sr-search').value = prevSearch;
   renderFilteredRequests();
 }
 
 function renderFilteredRequests() {
   const status = $('sr-status-filter').value;
   const q = val('sr-search').toLowerCase();
+  const view = $('sr-view').value;
   const rows = allServiceRequests.filter(r => {
     const text = `${r.applicant_name || ''} ${r.request_type || ''} ${r.reference_no || ''}`.toLowerCase();
-    return (status === 'all' || r.status === status) && text.includes(q);
+    const inView = view === 'all' || (view === 'archived') === (r.archived === true);
+    return inView && (status === 'all' || r.status === status) && text.includes(q);
   });
   $('sr-results').innerHTML = rows.map(r => `
     <div class="record-item">
       <div class="record-title">${escapeHtml(r.applicant_name)} — ${escapeHtml(r.request_type)}</div>
       <div class="record-meta">${r.reference_no ? 'مرجع ' + escapeHtml(r.reference_no) + ' • ' : ''}${escapeHtml(r.details)}</div>
       <span class="badge">${srStatusMap[r.status] || escapeHtml(r.status)}</span>
+      ${r.archived ? `<span class="badge badge-warn">مؤرشف${r.archived_at ? ' • ' + new Date(r.archived_at).toLocaleDateString('ar-DZ') : ''}</span>` : ''}
       <div class="edit-row">
         <select id="sr-st-${r.id}">${renderOptions(srStatusMap, r.status)}</select>
         <button class="btn-save-sm" onclick="updateRequestStatus('${r.id}')">تحديث الحالة</button>
+        <button class="btn-save-sm" style="background:${r.archived ? '#0369a1' : '#92400e'}" onclick="setArchived('${r.id}', ${!r.archived})">${r.archived ? 'استرجاع' : 'أرشفة'}</button>
       </div>
     </div>`).join('') || '<div>لا توجد نتائج مطابقة.</div>';
 }
@@ -332,6 +349,19 @@ async function updateRequestStatus(id) {
   const status = $('sr-st-' + id).value;
   const ok = await saveRow(supabaseClient.from('service_requests').update({ status }).eq('id', id), 'تم تحديث حالة الطلب.');
   if (ok) await loadServiceRequests();
+}
+
+async function setArchived(id, archived) {
+  if (archived && !confirm('هل تريد أرشفة هذا الطلب؟')) return;
+  setSyncStatus('جاري الحفظ...');
+  const { data, error } = await supabaseClient.from('service_requests')
+    .update({ archived, archived_at: archived ? new Date().toISOString() : null })
+    .eq('id', id).select('id');
+  if (error) { setSyncStatus('خطأ: ' + error.message); return; }
+  if (!data.length) { setSyncStatus('لم يتم التعديل: تحقق من صلاحيات RLS.'); return; }
+  await loadServiceRequests();
+  await loadCounts();
+  setSyncStatus(archived ? 'تمت أرشفة الطلب.' : 'تم استرجاع الطلب.');
 }
 
 async function addServiceRequest() {
