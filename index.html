@@ -54,7 +54,7 @@ textarea{min-height:68px;resize:vertical}
   <input type="email" id="email" placeholder="البريد الإلكتروني" />
   <input type="password" id="password" placeholder="كلمة المرور" />
   <button class="btn-primary" onclick="signIn()">دخول إلى المنصة</button>
-  <div id="auth-status" class="status">الحالة: في انتظار تسجيل الدخول... (نسخة 4)</div>
+  <div id="auth-status" class="status">الحالة: في انتظار تسجيل الدخول... (نسخة 5)</div>
 </div>
 
 <div id="app-screen" class="hidden">
@@ -143,6 +143,11 @@ textarea{min-height:68px;resize:vertical}
       <input type="text" id="staff-dept" placeholder="المصلحة / القسم (اختياري)" />
       <button class="btn-primary" onclick="addStaff()">حفظ الموظف</button>
     </div>
+    <select id="staff-view" onchange="loadStaff()" style="margin:0 0 8px">
+      <option value="active">النشطون</option>
+      <option value="inactive">غير النشطين</option>
+      <option value="all">الكل</option>
+    </select>
     <div id="list-staff" class="status">جاري تحميل سجل الموظفين...</div>
   </section>
 
@@ -498,12 +503,49 @@ async function loadLicenses() {
 async function loadStaff() {
   const data = await fetchList('staff_records', 'list-staff', 'لا يوجد موظفون مسجلون حالياً.');
   if (!data) return;
-  $('list-staff').innerHTML = data.map(s => `
+  const view = $('staff-view').value;
+  const rows = data.filter(e => view === 'all' || (view === 'active') === (e.active === true));
+  $('list-staff').innerHTML = rows.map(e => `
     <div class="record-item">
-      <div class="record-title">${escapeHtml(s.employee_name)}</div>
-      <div class="record-meta">${escapeHtml(s.job_title || 'بدون مسمى وظيفي')} • ${escapeHtml(s.department || 'بدون مصلحة')}</div>
-      <span class="badge ${s.active ? 'badge-ok' : 'badge-warn'}">${s.active ? 'نشط' : 'غير نشط'}</span>
-    </div>`).join('');
+      <div class="record-title">${escapeHtml(e.employee_name)}</div>
+      <div class="record-meta">${escapeHtml(e.job_title || 'بدون مسمى وظيفي')} • ${escapeHtml(e.department || 'بدون مصلحة')}</div>
+      <span class="badge ${e.active ? 'badge-ok' : 'badge-warn'}">${e.active ? 'نشط' : 'غير نشط'}</span>
+      <div class="edit-row">
+        <button class="btn-save-sm" onclick="toggleBox('staff-edit-${e.id}')">تعديل</button>
+        <button class="btn-save-sm" style="background:${e.active ? '#92400e' : '#0369a1'}" onclick="setStaffActive('${e.id}', ${!e.active})">${e.active ? 'تعطيل' : 'تنشيط'}</button>
+      </div>
+      <div id="staff-edit-${e.id}" class="form-box hidden" style="margin:10px 0 0">
+        <input type="text" id="ed-name-${e.id}" value="${escapeHtml(e.employee_name)}" placeholder="الاسم الكامل" />
+        <input type="text" id="ed-title-${e.id}" value="${escapeHtml(e.job_title)}" placeholder="المسمى الوظيفي" />
+        <input type="text" id="ed-dept-${e.id}" value="${escapeHtml(e.department)}" placeholder="المصلحة / القسم" />
+        <button class="btn-primary" onclick="updateStaff('${e.id}')">حفظ التعديلات</button>
+      </div>
+    </div>`).join('') || '<div>لا توجد سجلات في هذا العرض.</div>';
+}
+
+async function saveStaff(id, changes, doneText) {
+  setSyncStatus('جاري الحفظ...');
+  const { data, error } = await supabaseClient.from('staff_records')
+    .update(changes).eq('id', id).select('id');
+  if (error) { setSyncStatus('خطأ: ' + error.message); return; }
+  if (!data.length) { setSyncStatus('لم يتم التعديل: تحقق من صلاحيات RLS.'); return; }
+  await loadStaff();
+  setSyncStatus(doneText);
+}
+
+async function updateStaff(id) {
+  const employee_name = val('ed-name-' + id);
+  if (!employee_name) { setSyncStatus('يرجى إدخال الاسم الكامل للموظف.'); return; }
+  await saveStaff(id, {
+    employee_name,
+    job_title: val('ed-title-' + id) || null,
+    department: val('ed-dept-' + id) || null
+  }, 'تم حفظ التعديلات.');
+}
+
+async function setStaffActive(id, active) {
+  if (!active && !confirm('هل تريد تعطيل هذا الموظف؟')) return;
+  await saveStaff(id, { active }, active ? 'تم تنشيط الموظف.' : 'تم تعطيل الموظف.');
 }
 
 async function addStaff() {
